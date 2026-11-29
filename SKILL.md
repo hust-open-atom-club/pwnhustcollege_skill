@@ -15,7 +15,7 @@ Automates solving authorized binary exploitation challenges on pwn.hust.college.
 - Challenge binary: `/challenge/solve`
 - Description: `/challenge/DESCRIPTION.md`
 - Flag: `/flag`
-- Home: `/home/hacker` (persistent across sessions)
+- Home: `/home/hacker` (persistent across challenges)
 - Pre-installed: pwntools, pwndbg, gdb, gef, radare2, ghidra, strace, checksec
 
 ## When to Use
@@ -25,6 +25,9 @@ Automates solving authorized binary exploitation challenges on pwn.hust.college.
 - User wants to SSH into pwn.hust.college and analyze its challenge binary
 
 ## Workflow
+
+For task-based challenges such as the Git dojo, follow `/challenge/DESCRIPTION.md`
+for the task instructions and how to verify your work.
 
 ### Phase 1: Connection & Reconnaissance
 
@@ -99,6 +102,7 @@ numeric ids) silently fail or mislead.
 
 All calls take the CTFd access token (Settings → Access Tokens) as
 `Authorization: Token <token>` with `Content-Type: application/json`.
+Keep the token in a shell variable and out of files and logs.
 
 - **Start a challenge container**: `POST /pwncollege_api/v1/docker` with
   `{"dojo": "<dojo-id>", "module": "<module-id>", "challenge": "<challenge-name>", "practice": false}`.
