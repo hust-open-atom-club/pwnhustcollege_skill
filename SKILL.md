@@ -39,11 +39,11 @@ Skip this phase only if a challenge session is already running (check with `curr
    export PWNHUST_TOKEN="ctfd_..."      # created once at https://pwn.cse.hust.edu.cn/settings#tokens
    export PWNHUST_KEY="$HOME/.ssh/key"  # private key; created in step 4 if not present yet
    ```
-   All helpers return non-zero on HTTP errors (including redirects) — check exit codes, do not treat empty output as success.
-2. Discover dojos from the web page `https://pwn.cse.hust.edu.cn/dojos` (there is no list API; the page is JavaScript-rendered, so plain `curl` sees no dojo links — use a browser or ask the user). If browsing is not available, fall back to known dojo/module ids (e.g. `welcome welcome`, `pwntools`). Lock detection also needs a browser (the JS-rendered landing page); without one, probe with `start_challenge` — a prerequisite-locked dojo returns an explicit error instead of `success`, and `list_challenges` still lists what to pick from.
-3. Fetch the solved list first (`list_solved`) so completed challenges can be filtered out (the list only contains challenges whose flags were actually submitted — having connected to or worked on a challenge before does not count as solved), then list the challenges of the target dojo/module (`list_challenges <dojo> <module>`, e.g. `welcome welcome`) and pick one together with the user. Each entry has both a string `id` (used to start) and a numeric `challenge_id` (used to submit), plus the description. On this deployment some `/me/` endpoints have intermittently redirected despite a valid token (see `references/platform-api.md`); if `list_solved` fails with a redirect error, continue without the filter rather than guessing (verified working 2026-11-14).
+   All helpers return non-zero on HTTP errors (including redirects) **and on business failures** — HTTP 200 with `{"success": false}`, or a flag status other than `correct`/`already_solved` — so check exit codes, not just output.
+2. Discover dojos with plain `curl`: `curl -s https://pwn.cse.hust.edu.cn/dojos | grep -o '/dojo/[a-z0-9._-]*'` lists every dojo id (the page is server-rendered; verified 2026-11-30). When the API is unavailable, module ids can be scraped from `/<dojo>/` and challenge ids from the start form's `value=` on `/<dojo>/<module>/`. A prerequisite-locked dojo renders no module links, and `start_challenge` also rejects it with an explicit `success: false` error instead of `success`.
+3. Fetch the solved list first (`list_solved`) so completed challenges can be filtered out (the list only contains challenges whose flags were actually submitted — having connected to or worked on a challenge before does not count as solved), then list the challenges of the target dojo/module (`list_challenges <dojo> <module>`, e.g. `welcome welcome`) and pick one together with the user. Each entry has both a string `id` (used to start) and a numeric `challenge_id` (used to submit), plus the description; the string `id` is the challenge slug (e.g. `teaching-level`), **not** the binary name in DESCRIPTION (`/challenge/pwntools-tutorials-level0.0`). On this deployment some `/me/` endpoints have intermittently redirected despite a valid token (see `references/platform-api.md`); if `list_solved` fails with a redirect error, continue without the filter rather than guessing (verified working 2026-11-14).
 4. Ensure an SSH key pair exists (`ssh-keygen -t ed25519 -N "" -f <path>`; if the path differs from the exported `PWNHUST_KEY`, re-export it) and is uploaded (`upload_ssh_key <file-or-value>`). The platform stores **one key per account** (verified 2026-11-14: re-uploading the same value and uploading a second, brand-new key while another is held both fail with "SSH Key already in use"). If the upload fails with that error, the account already holds a key — get its current public-key value from the user (copyable from the web settings page), remove it with `remove_ssh_key <file-or-value>` (accepts the bare value too), then upload yours. Restore the user's key when done, and mind that SSH access is interrupted between the delete and the upload.
-5. Start the challenge and wait for the container (`start_and_wait <dojo> <module> <challenge>`): the API returns within a second, SSH becomes connectable after ~20 s.
+5. Start the challenge and wait for the container (`start_and_wait <dojo> <module> <challenge>`): the API returns within a second, then the helper probes SSH every 3 s and prints how long it waited. Starting replaces the account's current container (there is no stop API), so say so before starting when a session is already running.
 
 Full endpoint details and deployment quirks: `references/platform-api.md`.
 
@@ -101,8 +101,8 @@ Generate a pwntools exploit script based on the confirmed vulnerability type:
 ### Phase 4: Flag Submission
 
 1. Display the captured flag clearly.
-2. Submit it through the API (`submit_flag <challenge_id> "<flag>"`), using the **numeric** `challenge_id` from the challenges list.
-3. Check the response: `data.status == "correct"` means solved; `already_solved` also counts as solved (it was completed earlier). Report the status to the user.
+2. Submit it through the API (`submit_flag <challenge_id> "<flag>"`), using the **numeric** `challenge_id` from the challenges list. The helper exits non-zero unless the platform reports `correct` or `already_solved`, so a rejected flag never looks like a success.
+3. Report the accepted status to the user. On failure the helper prints the platform error and the raw response body.
 4. There is no API to stop the current container; it is replaced by the next `start_challenge` and expires on its own. Moving to another challenge automatically destroys the current container (one container per user); `/home/hacker` persists — including files you copied there yourself (e.g. `recon.sh`, `exploit.py`); remove them if you do not want them kept.
 
 ## Using the Recon Script
@@ -119,34 +119,11 @@ The script executes: `file`, `checksec`, `readelf -h`, `objdump -d` (main + nota
 
 ## Platform API Quick Reference
 
-Verified against the live pwn.cse.hust.edu.cn deployment (2026-11-09). Use
-these exact contracts when automating challenge startup, SSH key management,
-or flag submission — plausible-looking variants (PUT endpoints, `key` field,
-numeric ids) silently fail or mislead.
-
-All calls take the CTFd access token (Settings → Access Tokens) as
-`Authorization: Token <token>` with `Content-Type: application/json`.
-
-- **Start a challenge container**: `POST /pwncollege_api/v1/docker` with
-  `{"dojo": "<dojo-id>", "module": "<module-id>", "challenge": "<challenge-name>", "practice": false}`.
-  Field names carry **no** `_id` suffix and the values are the *string ids*
-  from dojo URLs — a numeric CTFd challenge id is silently ignored
-  (`"Invalid challenge"`). Success returns `{"success": true}` in 1-2 s.
-- **Upload an SSH public key**: `POST /pwncollege_api/v1/ssh_key` with
-  `{"ssh_key": "<public key>"}`. The field is `ssh_key` (not `key`), and the
-  stored value is regex-stripped of its trailing comment — send the bare key
-  (`ssh-ed25519 AAAA…` without `user@host`), or the matching DELETE below
-  will not find it.
-- **Delete an SSH public key**: `DELETE /pwncollege_api/v1/ssh_key` with the
-  same `{"ssh_key": "<bare value>"}`. Beware: a POST with a wrong/missing
-  field inserts an empty record and fails with a misleading
-  `"SSH Key already in use"`.
-- **Submit a flag**: `POST /api/v1/challenges/attempt` with
-  `{"challenge_id": <numeric id>, "submission": "<flag>"}`.
-- **CAS deployment quirk**: on the HUST CAS build several GET endpoints
-  (e.g. `/api/v1/users/me`, `/pwncollege_api/v1/dojos`) 302-redirect to the
-  login page even with a valid token, while POST endpoints authenticate
-  normally. Scrape the HTML pages for dojo/challenge listings instead.
+The helpers in `scripts/platform_api.sh` wrap every endpoint; exact contracts,
+quirks, and verification dates live in `references/platform-api.md`. The three
+contracts that silently fail when guessed: start takes **string slugs**, submit
+takes the **numeric `challenge_id`**, and every request (GET included) needs
+both `Authorization: Token <token>` and `Content-Type: application/json`.
 
 ## Common Mistakes
 
@@ -157,11 +134,12 @@ All calls take the CTFd access token (Settings → Access Tokens) as
 - **Assuming amd64**: Always detect the binary architecture first; pwn.hust.college can use ARM/AArch64 as well as x86/x86_64
 - **Assuming local tools**: All analysis runs on the remote host where tools are pre-installed — don't try to run checksec/pwntools locally
 - **Skipping the decision gate**: Always confirm exploit strategy with user before generating code
-- **Treating empty API output as success**: helpers return non-zero on HTTP errors and redirects — check exit codes, not just output
+- **Treating HTTP 200 as success**: the platform reports business failures as 200 + `{"success": false}`; the helpers parse the body and exit non-zero, so prefer them over hand-rolled `curl` calls
 - **Missing Content-Type on GETs**: every API request must send both `Authorization: Token <TOKEN>` and `Content-Type: application/json`, or the token is silently ignored
 - **Trusting "SSH Key already in use"**: the platform stores one key per account; that error means the account already holds a key (whatever its value) — remove it first, then upload
 - **Dropping `-tt` from ssh**: non-interactive sessions have no `SSH_TTY` and some challenges refuse to run
 - **Mixing up the two challenge ids**: docker start takes the string `id`, flag submission takes the numeric `challenge_id`
+- **Confusing the challenge slug with the binary name**: start takes the slug (`teaching-level`), not the `/challenge/...` path printed in DESCRIPTION (`/challenge/pwntools-tutorials-level0.0`) — read the slug from `list_challenges` or the start form, never from `challenge_path`
 - **Connecting immediately after start**: the container needs ~20 s to initialize; retry instead of assuming failure
 - **Assuming `/challenge/solve`**: the verification program path comes from DESCRIPTION.md (the git dojo uses `/challenge/check`); thread `$TARGET` through every phase
 - **Re-solving finished challenges**: fetch the solved list first to filter out what the account already completed (skip the filter if `list_solved` errors on this deployment)
