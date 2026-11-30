@@ -1,0 +1,59 @@
+name: Publish to npm
+
+# Publishes the package with npm trusted publishing (OIDC): no NPM_TOKEN and
+# no one-time password. Configure the trusted publisher once at
+# https://www.npmjs.com/package/pwnhustcollege-skill/access with:
+#   Provider: GitHub Actions
+#   Repository: hust-open-atom-club/pwnhustcollege_skill
+#   Workflow: publish.yml
+#   Environment: (leave empty)
+# Requires npm >= 11.5.1 and Node >= 22.14 on the runner.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Ensure npm supports trusted publishing
+        run: |
+          npm install --global npm@latest
+          npm --version
+          node --version
+
+      - name: Show package metadata
+        run: |
+          npm config get registry
+          node -p "require('./package.json').name + '@' + require('./package.json').version"
+
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "pwnhustcollege-skill@${version}" version >/dev/null 2>&1; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::pwnhustcollege-skill@${version} is already published; skipping"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish
+        if: steps.check.outputs.already_published != 'true'
+        run: npm publish --provenance --access public
