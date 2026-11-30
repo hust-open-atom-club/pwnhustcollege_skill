@@ -35,6 +35,13 @@ or logs.
 | Remove SSH key | `DELETE /pwncollege_api/v1/ssh_key` | `{"ssh_key": "<stored key value>"}` — stored value has no comment |
 | Submit flag | `POST /api/v1/challenges/attempt` | `{"challenge_id": <number>, "submission": "<flag>"}` |
 
+Every state-changing helper validates the JSON body: the platform reports
+business failures as HTTP 200 with `{"success": false, "error": "..."}`, so
+`upload_ssh_key`/`remove_ssh_key`/`start_challenge` exit non-zero unless
+`success` is `true`, and `submit_flag` only succeeds on `data.status` of
+`correct` or `already_solved` (a wrong flag is `success: true` +
+`status: "incorrect"`).
+
 Platform quirks (verified 2026-10-13):
 
 - Some `/api/v1/users/me*` endpoints have intermittently returned HTTP 302
@@ -49,11 +56,12 @@ Platform quirks (verified 2026-10-13):
   deployment. To discover modules, fetch the dojo landing page
   (`https://pwn.cse.hust.edu.cn/<dojo>/`) and extract the module links, or
   use known module ids (e.g. `welcome/welcome`).
-- There is no `GET /pwncollege_api/v1/dojos` list endpoint, and the
-  `https://pwn.cse.hust.edu.cn/dojos` web page is JavaScript-rendered — a
-  plain `curl` of it contains no dojo links (verified 2026-11-14). Discover
-  dojos with a browser or use known ids. The web page
-  `https://pwn.cse.hust.edu.cn/dojos` links every dojo instead.
+- There is no `GET /pwncollege_api/v1/dojos` list endpoint, but the
+  `https://pwn.cse.hust.edu.cn/dojos` page is server-rendered: a plain
+  `curl -s .../dojos | grep -o '/dojo/[a-z0-9._-]*'` lists every dojo
+  (verified 2026-11-30). Module ids are the `/<dojo>/<module>` links on the
+  dojo landing page, and a challenge id is the `value=` of its start form on
+  `/<dojo>/<module>/`; `list_challenges` stays the authoritative source.
 - Some dojos require completing a prerequisite dojo first. Their landing
   page renders no module links and mentions the prerequisite — treat such a
   dojo as locked for the account and pick another one.
