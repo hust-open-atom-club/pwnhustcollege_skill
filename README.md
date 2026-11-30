@@ -19,34 +19,48 @@ The skill is designed for the pwn.hust.college environment, where analysis tools
 
 ## Requirements
 
-- DeepSeek Harness with local skills support.
-- Node.js 18 or newer for `npm install --global`.
+- DeepSeek Harness with plugin support, or another skill-capable agent that loads skills from a directory.
+- Node.js 18 or newer only for the plain-skill npm installer.
 - Local `curl`, `python3`, and `ssh` for the API helpers.
 - SSH access to `hacker@pwn.cse.hust.edu.cn`.
 - Permission to work on the target pwn.hust.college challenge.
 
-## Install
+## Install (DeepSeek Harness)
 
-Install the package globally, then run its installer:
+Install the plugin; it registers the `pwnhustcollege` skill straight from the package:
+
+```bash
+dsh plugin --profile desktop add @hust-open-atom-club/dsh-plugin-pwnhustcollege
+```
+
+Or open **Plugins → Add plugin** and install `@hust-open-atom-club/dsh-plugin-pwnhustcollege`.
+
+The plugin lives in [`hust-open-atom-club/dsh-plugin-pwnhustcollege`](https://github.com/hust-open-atom-club/dsh-plugin-pwnhustcollege) and bundles this repository's `SKILL.md`, `scripts/`, and `references/` under `assets/pwnhustcollege/`.
+
+Do not also copy the skill into `${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege`: a plain skill directory shadows the plugin's copy of the same skill name.
+
+This repository stays the source of truth for the skill content. When `SKILL.md`, `scripts/`, or `references/` change here, copy them into the plugin repository's `assets/pwnhustcollege/`, bump the plugin version, and publish a plugin release.
+
+## Other agents (plain skill)
+
+Agents that load skills from a directory instead of a DSH plugin can install the skill itself:
 
 ```bash
 npm install --global @hust-open-atom-club/pwnhustcollege-skill
 pwnhustcollege-skill install
 ```
 
-The package is published on npm as [`@hust-open-atom-club/pwnhustcollege-skill`](https://www.npmjs.com/package/@hust-open-atom-club/pwnhustcollege-skill).
+The package is published on npm as [`@hust-open-atom-club/pwnhustcollege-skill`](https://www.npmjs.com/package/@hust-open-atom-club/pwnhustcollege-skill). Without `--path` it installs into:
 
-To install directly from the GitHub repository instead:
+```text
+${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege
+```
+
+To install from this repository instead:
 
 ```bash
 npm install --global github:hust-open-atom-club/pwnhustcollege_skill
 pwnhustcollege-skill install
-```
-
-This installs the skill into:
-
-```text
-${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege
 ```
 
 To install to a custom skill directory:
@@ -57,29 +71,13 @@ pwnhustcollege-skill install --path /path/to/skills/pwnhustcollege
 
 Because the package is a plain skill, `--path` also installs it into the skills directory of any other skill-capable agent.
 
-Restart DeepSeek Harness after installation so the skill metadata is reloaded.
-
 If your global npm prefix is not writable by the current user, point npm at a user-level prefix first (`npm config set prefix ~/.local`) and add its `bin` directory to `PATH`.
 
 Running `pwnhustcollege-skill` without `install` only prints usage and does not modify your skills directory.
 
-## DeepSeek Harness plugin
+### Manual install
 
-The skill is also packaged as a DeepSeek Harness plugin, which registers the same `pwnhustcollege` skill directly from the package:
-
-```bash
-dsh plugin --profile desktop add @hust-open-atom-club/dsh-plugin-pwnhustcollege
-```
-
-Or open **Plugins → Add plugin** in DSH and install `@hust-open-atom-club/dsh-plugin-pwnhustcollege`. The plugin lives in [`hust-open-atom-club/dsh-plugin-pwnhustcollege`](https://github.com/hust-open-atom-club/dsh-plugin-pwnhustcollege) and bundles this repository's `SKILL.md`, `scripts/`, and `references/` under `assets/pwnhustcollege/`.
-
-Install either the plain skill or the plugin, not both: a skill directory at `${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege` shadows the plugin's copy of the same skill name.
-
-This repository stays the source of truth for the skill content. When `SKILL.md`, `scripts/`, or `references/` change here, copy them into the plugin repository's `assets/pwnhustcollege/`, bump the plugin version, and publish a plugin release.
-
-## Manual Install
-
-From this repository, install into the default DeepSeek Harness skills directory:
+From this repository, copy the skill into the target agent's skills directory:
 
 ```bash
 mkdir -p "${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege"
@@ -93,9 +91,12 @@ rsync -a --delete \
   "${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege/"
 ```
 
+Restart the agent after installation so the skill metadata is reloaded.
+
 ## Update
 
-After a new npm release, rerun `npm install --global @hust-open-atom-club/pwnhustcollege-skill` and then `pwnhustcollege-skill install`; after pulling or editing the skill locally, rerun the manual install or the installer command only.
+- **DeepSeek Harness (plugin):** run the `dsh plugin ... add` command again after a plugin release, or update the row from the Plugins page.
+- **Other agents (plain skill):** rerun `npm install --global @hust-open-atom-club/pwnhustcollege-skill` and then `pwnhustcollege-skill install`; after editing the skill locally, rerun the manual install or the installer command only.
 
 ## Repository Layout
 
