@@ -62,6 +62,12 @@ Platform quirks (verified 2026-10-13):
   (verified 2026-11-30). Module ids are the `/<dojo>/<module>` links on the
   dojo landing page, and a challenge id is the `value=` of its start form on
   `/<dojo>/<module>/`; `list_challenges` stays the authoritative source.
+- `GET /pwncollege_api/v1/docker` reports the running challenge, but it
+  resolves the module from the challenge slug: when two modules share one
+  (`level-3-0` exists in both `pwntools` and `setuid-backdoor`), the module
+  field can name the wrong module even though the requested challenge is
+  running correctly (verified 2026-11-30). Confirm with the container's
+  `/challenge/DESCRIPTION.md` before restarting anything.
 - Some dojos require completing a prerequisite dojo first. Their landing
   page renders no module links and mentions the prerequisite — treat such a
   dojo as locked for the account and pick another one.

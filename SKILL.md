@@ -59,7 +59,7 @@ Full endpoint details and deployment quirks: `references/platform-api.md`.
    - Key functions (from `objdump -d` disassembly of main and notable functions)
    - Interesting strings (from `strings` output)
 
-**Scripted or task challenges**: some dojos (e.g. git, and several welcome levels) verify the solution with a script or plain file operations instead of an exploit — if DESCRIPTION.md **or the verification program's own output** describes plain tasks to perform, follow those instructions directly (typical loop: run the program once, do what it says, run it again) and skip Phase 2 and Phase 3.
+**Scripted or task challenges**: some dojos (e.g. git, and several welcome levels) verify the solution with a script or plain file operations instead of an exploit — if DESCRIPTION.md **or the verification program's own output** describes plain tasks to perform, follow those instructions directly (typical loop: run the program once, do what it says, run it again) and skip Phase 2 and Phase 3. The `setuid-backdoor` module works the same way: run the challenge binary (it makes some utility SUID, e.g. `/usr/bin/chmod`), then use that utility to read `/flag` (`/usr/bin/chmod +r /flag; cat /flag`).
 
 ### Phase 2: Vulnerability Analysis
 
@@ -142,6 +142,7 @@ both `Authorization: Token <token>` and `Content-Type: application/json`.
 - **Confusing the challenge slug with the binary name**: start takes the slug (`teaching-level`), not the `/challenge/...` path printed in DESCRIPTION (`/challenge/pwntools-tutorials-level0.0`) — read the slug from `list_challenges` or the start form, never from `challenge_path`
 - **Trusting the first `recvline()` after a prompt**: `sendlineafter(b"...> ", payload)` stops before the prompt's newline, so the next `recvline()` returns an empty line; read with `recvall()` and extract `pwn.college{...}` with a regex, and fail loudly when it is absent
 - **Connecting immediately after start**: the container needs a few seconds (sometimes ~20 s) to accept SSH; `start_and_wait` polls until it is reachable, so use it instead of a fixed sleep
+- **Trusting `current_challenge`'s module field**: challenge slugs repeat across modules (`level-3-0` exists in both `pwntools` and `setuid-backdoor`), and the API resolves the module by slug, so it can report the wrong one — check the container's `/challenge/DESCRIPTION.md` and files instead of restarting on a mismatch
 - **Assuming `/challenge/solve`**: the verification program path comes from DESCRIPTION.md, or from `ls /challenge` when the brief names none (the git dojo uses `/challenge/check`, the tutorial dojos use `/challenge/pwntools-tutorials-level<X>.<Y>`); thread `$TARGET` through every phase
 - **Re-solving finished challenges**: fetch the solved list first to filter out what the account already completed (skip the filter if `list_solved` errors on this deployment)
 - **Overlooking locked dojos**: a landing page without module links means the dojo has a prerequisite; pick another dojo
