@@ -2,7 +2,7 @@ name: Publish to npm
 
 # Publishes the package with npm trusted publishing (OIDC): no NPM_TOKEN and
 # no one-time password. Configure the trusted publisher once at
-# https://www.npmjs.com/package/pwnhustcollege-skill/access with:
+# https://www.npmjs.com/package/@hust-open-atom-club/pwnhustcollege-skill/settings with:
 #   Provider: GitHub Actions
 #   Repository: hust-open-atom-club/pwnhustcollege_skill
 #   Workflow: publish.yml
@@ -46,10 +46,11 @@ jobs:
       - name: Check whether this version is already published
         id: check
         run: |
+          name="$(node -p "require('./package.json').name")"
           version="$(node -p "require('./package.json').version")"
-          if npm view "pwnhustcollege-skill@${version}" version >/dev/null 2>&1; then
+          if npm view "${name}@${version}" version >/dev/null 2>&1; then
             echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::pwnhustcollege-skill@${version} is already published; skipping"
+            echo "::notice::${name}@${version} is already published; skipping"
           else
             echo "already_published=false" >> "$GITHUB_OUTPUT"
           fi

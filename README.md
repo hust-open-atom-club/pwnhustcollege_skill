@@ -30,10 +30,10 @@ The skill is designed for the pwn.hust.college environment, where analysis tools
 Install the published npm package with `npx`:
 
 ```bash
-npx pwnhustcollege-skill install
+npx @hust-open-atom-club/pwnhustcollege-skill install
 ```
 
-The package is published on npm as [`pwnhustcollege-skill`](https://www.npmjs.com/package/pwnhustcollege-skill).
+The package is published on npm as [`@hust-open-atom-club/pwnhustcollege-skill`](https://www.npmjs.com/package/@hust-open-atom-club/pwnhustcollege-skill).
 
 To install directly from the GitHub repository instead:
 
@@ -50,7 +50,7 @@ ${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege
 To install to a custom skill directory:
 
 ```bash
-npx pwnhustcollege-skill install --path /path/to/skills/pwnhustcollege
+npx @hust-open-atom-club/pwnhustcollege-skill install --path /path/to/skills/pwnhustcollege
 ```
 
 Because the package is a plain skill, `--path` also installs it into the skills directory of any other skill-capable agent.
@@ -60,7 +60,7 @@ Restart DeepSeek Harness after installation so the skill metadata is reloaded.
 Running the package without `install` only prints usage and does not modify your skills directory.
 
 ```bash
-npx pwnhustcollege-skill
+npx @hust-open-atom-club/pwnhustcollege-skill
 ```
 
 ## Manual Install
@@ -81,7 +81,7 @@ rsync -a --delete \
 
 ## Update
 
-Rerun the `npx pwnhustcollege-skill install` or manual install command after a new npm release, or after pulling or editing the skill locally.
+Rerun the `npx @hust-open-atom-club/pwnhustcollege-skill install` or manual install command after a new npm release, or after pulling or editing the skill locally.
 
 ## Repository Layout
 
