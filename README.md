@@ -20,17 +20,18 @@ The skill is designed for the pwn.hust.college environment, where analysis tools
 ## Requirements
 
 - DeepSeek Harness with local skills support.
-- Node.js 18 or newer for `npx` installation.
+- Node.js 18 or newer for `npm install --global`.
 - Local `curl`, `python3`, and `ssh` for the API helpers.
 - SSH access to `hacker@pwn.cse.hust.edu.cn`.
 - Permission to work on the target pwn.hust.college challenge.
 
 ## Install
 
-Install the published npm package with `npx`:
+Install the package globally, then run its installer:
 
 ```bash
-npx @hust-open-atom-club/pwnhustcollege-skill install
+npm install --global @hust-open-atom-club/pwnhustcollege-skill
+pwnhustcollege-skill install
 ```
 
 The package is published on npm as [`@hust-open-atom-club/pwnhustcollege-skill`](https://www.npmjs.com/package/@hust-open-atom-club/pwnhustcollege-skill).
@@ -38,7 +39,8 @@ The package is published on npm as [`@hust-open-atom-club/pwnhustcollege-skill`]
 To install directly from the GitHub repository instead:
 
 ```bash
-npx github:hust-open-atom-club/pwnhustcollege_skill install
+npm install --global github:hust-open-atom-club/pwnhustcollege_skill
+pwnhustcollege-skill install
 ```
 
 This installs the skill into:
@@ -50,18 +52,16 @@ ${DSH_HOME:-$HOME/.dsh}/skills/pwnhustcollege
 To install to a custom skill directory:
 
 ```bash
-npx @hust-open-atom-club/pwnhustcollege-skill install --path /path/to/skills/pwnhustcollege
+pwnhustcollege-skill install --path /path/to/skills/pwnhustcollege
 ```
 
 Because the package is a plain skill, `--path` also installs it into the skills directory of any other skill-capable agent.
 
 Restart DeepSeek Harness after installation so the skill metadata is reloaded.
 
-Running the package without `install` only prints usage and does not modify your skills directory.
+If your global npm prefix is not writable by the current user, point npm at a user-level prefix first (`npm config set prefix ~/.local`) and add its `bin` directory to `PATH`.
 
-```bash
-npx @hust-open-atom-club/pwnhustcollege-skill
-```
+Running `pwnhustcollege-skill` without `install` only prints usage and does not modify your skills directory.
 
 ## Manual Install
 
@@ -81,12 +81,12 @@ rsync -a --delete \
 
 ## Update
 
-Rerun the `npx @hust-open-atom-club/pwnhustcollege-skill install` or manual install command after a new npm release, or after pulling or editing the skill locally.
+After a new npm release, rerun `npm install --global @hust-open-atom-club/pwnhustcollege-skill` and then `pwnhustcollege-skill install`; after pulling or editing the skill locally, rerun the manual install or the installer command only.
 
 ## Repository Layout
 
 - `SKILL.md`: skill metadata and workflow
-- `bin/install.js`: `npx` installer
+- `bin/install.js`: the `pwnhustcollege-skill` installer command
 - `scripts/platform_api.sh`: platform API shell helpers (source it, see header)
 - `scripts/recon.sh`: remote reconnaissance script (takes the target binary path)
 - `scripts/exploit_template.py`: pwntools exploit template
