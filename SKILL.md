@@ -51,8 +51,8 @@ Full endpoint details and deployment quirks: `references/platform-api.md`.
 
 1. Confirm the SSH key path with the user (default `~/.ssh/key`) and re-apply the authorization gate above — it applies to an already-running session too, so skipping Phase 0 does not skip it.
 2. SSH into the platform: `ssh -tt -i <key_path> hacker@pwn.cse.hust.edu.cn` (`-tt` is required: some challenges check `SSH_TTY`)
-3. Read the challenge description: `cat /challenge/DESCRIPTION.md`, and determine the verification program path from it. Refer to that path as `$TARGET` in everything below; only fall back to `/challenge/solve` if the description names no path.
-4. Run automated reconnaissance against that path: `bash recon.sh <target-path>` (the script takes the binary path as its first argument).
+3. Read the challenge description: `cat /challenge/DESCRIPTION.md`, and determine the verification program path from it. If it names no path (common in the tutorial dojos — e.g. the level 1.0 brief only mentions `bypass_me`), list `ls -la /challenge` and pick the executable (tutorial binaries are `/challenge/pwntools-tutorials-level<X>.<Y>`); fall back to `/challenge/solve` only when nothing else matches. Refer to that path as `$TARGET` below.
+4. Run automated reconnaissance against that path: `bash recon.sh <target-path>` (the script takes the binary path as its first argument). Fetch DESCRIPTION, `ls -la /challenge`, `file`, and any shipped `.c` in **one** SSH command (or `scp` the source and read it locally) — each extra SSH round trip costs seconds.
 5. Present a structured analysis report to the user:
    - Binary type and architecture (from `file` and `readelf -h`)
    - Security protections (from `checksec`: canary, NX, PIE, RELRO)
@@ -96,7 +96,7 @@ Generate a pwntools exploit script based on the confirmed vulnerability type:
   - **Shellcode**: Generate shellcode with pwntools `shellcraft` for the detected `context.arch`
 - Write the exploit script to `/home/hacker/exploit.py` on the remote host
 - Execute with `python3 /home/hacker/exploit.py`
-- Capture the flag from output
+- Capture the flag with `recvall()` plus the regex `pwn\.college\{[^}]*\}`. Do **not** trust the first `recvline()` after `sendlineafter(b"...> ", payload)`: the prompt's own trailing newline is still buffered, so that line is empty and the flag looks missing. Make the script fail loudly (non-zero exit) when the pattern never appears.
 
 ### Phase 4: Flag Submission
 
@@ -140,8 +140,9 @@ both `Authorization: Token <token>` and `Content-Type: application/json`.
 - **Dropping `-tt` from ssh**: non-interactive sessions have no `SSH_TTY` and some challenges refuse to run
 - **Mixing up the two challenge ids**: docker start takes the string `id`, flag submission takes the numeric `challenge_id`
 - **Confusing the challenge slug with the binary name**: start takes the slug (`teaching-level`), not the `/challenge/...` path printed in DESCRIPTION (`/challenge/pwntools-tutorials-level0.0`) — read the slug from `list_challenges` or the start form, never from `challenge_path`
-- **Connecting immediately after start**: the container needs ~20 s to initialize; retry instead of assuming failure
-- **Assuming `/challenge/solve`**: the verification program path comes from DESCRIPTION.md (the git dojo uses `/challenge/check`); thread `$TARGET` through every phase
+- **Trusting the first `recvline()` after a prompt**: `sendlineafter(b"...> ", payload)` stops before the prompt's newline, so the next `recvline()` returns an empty line; read with `recvall()` and extract `pwn.college{...}` with a regex, and fail loudly when it is absent
+- **Connecting immediately after start**: the container needs a few seconds (sometimes ~20 s) to accept SSH; `start_and_wait` polls until it is reachable, so use it instead of a fixed sleep
+- **Assuming `/challenge/solve`**: the verification program path comes from DESCRIPTION.md, or from `ls /challenge` when the brief names none (the git dojo uses `/challenge/check`, the tutorial dojos use `/challenge/pwntools-tutorials-level<X>.<Y>`); thread `$TARGET` through every phase
 - **Re-solving finished challenges**: fetch the solved list first to filter out what the account already completed (skip the filter if `list_solved` errors on this deployment)
 - **Overlooking locked dojos**: a landing page without module links means the dojo has a prerequisite; pick another dojo
 - **Trusting a stale solved list**: query the solved list at selection time and match by numeric id; challenge organization changes over time
