@@ -1,5 +1,5 @@
 {
-  "name": "pwnhustcollege-skill",
+  "name": "@hust-open-atom-club/pwnhustcollege-skill",
   "version": "0.2.0",
   "description": "DeepSeek Harness skill for authorized pwn.hust.college binary exploitation challenges.",
   "license": "GPL-3.0-only",

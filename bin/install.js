@@ -9,7 +9,7 @@ const packageRoot = path.resolve(__dirname, "..");
 
 function usage() {
   console.log(`Usage:
-  npx pwnhustcollege-skill install [--path <skill-directory>]
+  npx @hust-open-atom-club/pwnhustcollege-skill install [--path <skill-directory>]
 
 Options:
   --path <dir>  Install directly to this skill directory.
