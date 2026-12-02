@@ -133,6 +133,12 @@ current_challenge() {
     api "$PWNHUST_BASE/pwncollege_api/v1/docker"
 }
 
+stop_challenge() { # stop_challenge: remove the current challenge container
+    # Idempotent: succeeds when no container is running. While a start is
+    # still in progress the platform answers with a retryable error.
+    api -X DELETE "$PWNHUST_BASE/pwncollege_api/v1/docker" | _require_success "stop challenge"
+}
+
 list_solved() { # challenge ids already solved by the account
     api "$PWNHUST_BASE/api/v1/users/me/solves"
 }
