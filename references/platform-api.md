@@ -31,6 +31,7 @@ or logs.
 | List challenges | `GET /pwncollege_api/v1/dojo/<dojo>/<module>/challenges` | Returns `{"success": true, "challenges": [...]}` — note the list sits at the **top level**, not under `data` like the CTFd endpoints; each entry has `id` (string, used to start) and `challenge_id` (number, used to submit), plus the description |
 | Start challenge | `POST /pwncollege_api/v1/docker` | `{"dojo": "...", "module": "...", "challenge": "..."}` — string ids; replaces the user's current container |
 | Current challenge | `GET /pwncollege_api/v1/docker` | Which dojo/module/challenge is running |
+| Stop challenge | `DELETE /pwncollege_api/v1/docker` | Removes the current container and keeps `/home/hacker`; idempotent (succeeds when no container runs); returns a retryable error while a start is still in progress |
 | Upload SSH key | `POST /pwncollege_api/v1/ssh_key` | `{"ssh_key": "<public key>"}` — see key lifecycle below |
 | Remove SSH key | `DELETE /pwncollege_api/v1/ssh_key` | `{"ssh_key": "<stored key value>"}` — stored value has no comment |
 | Submit flag | `POST /api/v1/challenges/attempt` | `{"challenge_id": <number>, "submission": "<flag>"}` |
@@ -49,6 +50,10 @@ Platform quirks (verified 2026-10-13):
   `/api/v1/users/me`; `list_solved`'s `/api/v1/users/me/solves` was verified
   working 2026-11-14). The helpers treat any 3xx as an error, so a redirect
   surfaces as a loud failure rather than an empty result.
+- Stopping a challenge (`DELETE /pwncollege_api/v1/docker`) shares the
+  user-level lock with the start path, so a stop issued while a start is
+  still initializing the container is rejected with a retryable error
+  instead of interrupting it (verified 2026-12-02).
 - SSH keys are one per account: uploading a second, brand-new key while
   another is held also fails with "SSH Key already in use" (verified
   2026-11-14).
