@@ -63,12 +63,32 @@ function copySkillFile(relativePath, targetDir) {
 
 function isSameOrInside(parent, child) {
   const rel = path.relative(parent, child);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  return (
+    rel === "" ||
+    (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))
+  );
+}
+
+function resolveWithRealAncestors(targetPath) {
+  let current = path.resolve(targetPath);
+  const trailing = [];
+
+  while (!fs.existsSync(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) {
+      break;
+    }
+    trailing.unshift(path.basename(current));
+    current = parent;
+  }
+
+  const realBase = fs.existsSync(current) ? fs.realpathSync(current) : current;
+  return trailing.length ? path.join(realBase, ...trailing) : realBase;
 }
 
 function assertSafeTargetDir(targetDir) {
-  const resolvedTarget = path.resolve(targetDir);
-  const resolvedRoot = path.resolve(packageRoot);
+  const resolvedTarget = resolveWithRealAncestors(targetDir);
+  const resolvedRoot = fs.realpathSync(packageRoot);
 
   if (resolvedTarget === path.parse(resolvedTarget).root) {
     throw new Error(`Refusing to overwrite filesystem root: ${resolvedTarget}`);
