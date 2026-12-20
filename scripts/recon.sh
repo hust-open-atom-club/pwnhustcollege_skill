@@ -20,9 +20,14 @@ fi
 
 echo ""
 echo "--- FILE INFO ---"
-file "$BINARY" 2>/dev/null || echo "(binary not found)"
+if [ ! -e "$BINARY" ]; then
+  echo "(binary not found: $BINARY)" >&2
+  exit 1
+fi
+FILE_INFO="$(file -L "$BINARY" 2>/dev/null || true)"
+echo "${FILE_INFO:-(file unavailable)}"
 
-if ! file "$BINARY" 2>/dev/null | grep -q ELF; then
+if ! printf '%s\n' "$FILE_INFO" | grep -q ELF; then
   echo ""
   echo "(target is not an ELF binary (see FILE INFO above) — skipping ELF-specific"
   echo " checks; follow DESCRIPTION.md or the program's own instructions)"
@@ -59,10 +64,12 @@ objdump -d "$BINARY" 2>/dev/null | sed -n '/<main>:/,/^$/p' | head -60 || echo "
 
 echo ""
 echo "--- DISASSEMBLY: notable functions ---"
-# disassemble every function main calls (plus the classic shortlist)
+# disassemble every function main calls (plus the classic shortlist, deduplicated)
 CALLEES="$(objdump -d "$BINARY" 2>/dev/null | sed -n '/<main>:/,/^$/p' \
-  | grep -oE 'call[^<]*<[a-zA-Z_][a-zA-Z0-9_]*>@?' | sed 's/.*<//;s/>.*//' | sort -u)"
-for func in $CALLEES win flag shell cat_flag get_flag vuln exploit hack target solve; do
+  | grep -oE '(^|[[:space:]])(call[a-z]*|blx?)[[:space:]][^<]*<[a-zA-Z_][a-zA-Z0-9_]*>@?' \
+  | sed 's/.*<//;s/>.*//' | sort -u)"
+NOTABLE_FUNCS="$(printf '%s\n' $CALLEES win flag shell cat_flag get_flag vuln exploit hack target solve | sort -u)"
+for func in $NOTABLE_FUNCS; do
   objdump -d "$BINARY" 2>/dev/null | sed -n "/<$func>:/,/^$/p" | head -20
 done
 
