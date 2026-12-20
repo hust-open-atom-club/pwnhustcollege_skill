@@ -41,9 +41,9 @@ function parseArgs(argv) {
       usage();
       process.exit(0);
     }
-    if (arg === "--path") {
-      const value = args.shift();
-      if (!value) {
+    if (arg === "--path" || arg.startsWith("--path=")) {
+      const value = arg === "--path" ? args.shift() : arg.slice("--path=".length);
+      if (!value || value.startsWith("-")) {
         throw new Error("--path requires a directory");
       }
       target = path.resolve(value);
@@ -61,7 +61,31 @@ function copySkillFile(relativePath, targetDir) {
   fs.cpSync(source, target, { recursive: true });
 }
 
+function isSameOrInside(parent, child) {
+  const rel = path.relative(parent, child);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function assertSafeTargetDir(targetDir) {
+  const resolvedTarget = path.resolve(targetDir);
+  const resolvedRoot = path.resolve(packageRoot);
+
+  if (resolvedTarget === path.parse(resolvedTarget).root) {
+    throw new Error(`Refusing to overwrite filesystem root: ${resolvedTarget}`);
+  }
+  if (
+    isSameOrInside(resolvedTarget, resolvedRoot) ||
+    isSameOrInside(resolvedRoot, resolvedTarget)
+  ) {
+    throw new Error(
+      `Refusing to install into a directory overlapping package root: ${resolvedTarget}`
+    );
+  }
+}
+
 function install(targetDir) {
+  assertSafeTargetDir(targetDir);
+
   const required = ["SKILL.md", "scripts", "references"];
   for (const entry of required) {
     if (!fs.existsSync(path.join(packageRoot, entry))) {
