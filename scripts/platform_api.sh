@@ -71,6 +71,9 @@ try:
 except Exception as exc:
     print("INVALID:" + str(exc))
     sys.exit(2)
+if not isinstance(d, dict):
+    print("INVALID:expected JSON object")
+    sys.exit(2)
 if d.get("success") is True:
     sys.exit(0)
 print("ERROR:" + str(d.get("error") or d.get("message") or "success is not true"))
@@ -98,7 +101,11 @@ try:
 except Exception as exc:
     print("INVALID:" + str(exc))
     sys.exit(2)
-status = (d.get("data") or {}).get("status")
+if not isinstance(d, dict):
+    print("INVALID:expected JSON object")
+    sys.exit(2)
+data = d.get("data")
+status = data.get("status") if isinstance(data, dict) else None
 if d.get("success") is True and status in ("correct", "already_solved"):
     sys.exit(0)
 print("STATUS:" + str(status or d.get("error") or "unknown"))
@@ -136,7 +143,9 @@ current_challenge() {
 stop_challenge() { # stop_challenge: remove the current challenge container
     # Idempotent: succeeds when no container is running. While a start is
     # still in progress the platform answers with a retryable error.
-    api -X DELETE "$PWNHUST_BASE/pwncollege_api/v1/docker" | _require_success "stop challenge"
+    local resp
+    resp="$(api -X DELETE "$PWNHUST_BASE/pwncollege_api/v1/docker")" || return 1
+    printf '%s\n' "$resp" | _require_success stop_challenge
 }
 
 list_solved() { # challenge ids already solved by the account
