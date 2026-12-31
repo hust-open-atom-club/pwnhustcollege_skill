@@ -103,6 +103,37 @@ function assertSafeTargetDir(targetDir) {
   }
 }
 
+function isPackageEntry(source, target) {
+  const installed = fs.lstatSync(target);
+  const packaged = fs.lstatSync(source, { throwIfNoEntry: false });
+  if (installed.isFile()) return packaged?.isFile();
+  if (!installed.isDirectory() || !packaged?.isDirectory()) return false;
+  return fs.readdirSync(target).every(name =>
+    isPackageEntry(path.join(source, name), path.join(target, name))
+  );
+}
+
+function assertReplaceable(targetDir, required) {
+  const target = fs.lstatSync(targetDir, { throwIfNoEntry: false });
+  if (!target) return;
+  if (!target.isDirectory()) {
+    throw new Error(`Expected a skill directory: ${targetDir}`);
+  }
+
+  const entries = fs.readdirSync(targetDir);
+  if (!entries.length) return;
+
+  const manifest = path.join(targetDir, "SKILL.md");
+  if (
+    !entries.includes("SKILL.md") ||
+    !entries.every(entry => required.includes(entry) &&
+      isPackageEntry(path.join(packageRoot, entry), path.join(targetDir, entry))) ||
+    !fs.readFileSync(manifest, "utf8").replace(/\r\n/g, "\n").startsWith(`---\nname: ${skillName}\n`)
+  ) {
+    throw new Error(`Refusing to replace an unrecognized installation: ${targetDir}. Choose an empty directory with --path.`);
+  }
+}
+
 function install(targetDir) {
   assertSafeTargetDir(targetDir);
 
@@ -113,6 +144,7 @@ function install(targetDir) {
     }
   }
 
+  assertReplaceable(targetDir, required);
   fs.rmSync(targetDir, { recursive: true, force: true });
   fs.mkdirSync(targetDir, { recursive: true });
 
